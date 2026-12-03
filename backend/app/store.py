@@ -31,17 +31,20 @@ class Store:
         return sqlite3.connect(self.path, timeout=10)
 
     @contextmanager
-    def edit(self, module):
+    def edit(self, *modules):
+        """写事务：可同时锁定多个模块，退出时一并落库，保证跨模块写入同生共死。"""
+        names = list(dict.fromkeys(modules))
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            records_map = {name: self.read(db, name) for name in names}
+            token = self.active.set((db, records_map))
             try:
                 yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                for name, records in records_map.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), name),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,8 +61,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, records_map = active
+            if module in records_map:
+                return records_map[module]
+            return self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
 

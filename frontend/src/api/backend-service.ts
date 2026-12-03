@@ -110,3 +110,46 @@ export async function loadHabitatOverview(): Promise<any> {
   if (!response.ok) throw new Error('栖息地数据读取失败')
   return await response.json()
 }
+
+/** 实验室结果回填：提交底栖检测文件 */
+export async function submitLabBackfill(payload: {
+  文件名称: string
+  提交人: string
+  文件内容: string
+}): Promise<any> {
+  const response = await request('/api/benthos-lab/backfill', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return await response.json()
+}
+
+/** 回填文件档案 */
+export async function listLabBackfillFiles(): Promise<any> {
+  const response = await request('/api/benthos-lab/files')
+  if (!response.ok) throw new Error('回填文件档案读取失败')
+  return await response.json()
+}
+
+/** 底栖样本档案（含来源历史） */
+export async function listBenthosSamples(): Promise<any> {
+  const response = await request('/api/benthos-lab/samples')
+  if (!response.ok) throw new Error('底栖样本档案读取失败')
+  return await response.json()
+}
+
+/** 物种回填凭据 */
+export async function listSpeciesCredentials(评估id?: number): Promise<any> {
+  const query = 评估id ? `?评估id=${评估id}` : ''
+  const response = await request(`/api/benthos-lab/credentials${query}`)
+  if (!response.ok) throw new Error('物种回填凭据读取失败')
+  return await response.json()
+}
+
+/** 评估复核视图：参与计算的物种、凭据核对、同站复份原值、审批资格 */
+export async function loadAssessmentReview(id: number, 凭据编号?: string): Promise<any> {
+  const query = 凭据编号 ? `?凭据编号=${encodeURIComponent(凭据编号)}` : ''
+  const response = await request(`/api/benthos-lab/assessments/${id}/review${query}`)
+  if (!response.ok) throw new Error('评估复核详情读取失败')
+  return await response.json()
+}

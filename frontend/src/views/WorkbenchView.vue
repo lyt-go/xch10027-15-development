@@ -72,6 +72,10 @@
         </article>
       </div>
     </div>
+    <!-- 实验室结果回填面板：仅底栖生物调查模块 -->
+    <BenthosLabPanel v-if="meta.key === 'benthos_survey'" />
+    <!-- 评估复核面板：仅生物多样性评估模块 -->
+    <AssessmentReviewPanel v-if="meta.key === 'biodiversity_index'" :rows="rows" />
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -149,6 +153,8 @@
 
 <script setup lang="ts">
 import { useWorkbench } from '@/composables/useWorkbench'
+import AssessmentReviewPanel from '@/views/panels/AssessmentReviewPanel.vue'
+import BenthosLabPanel from '@/views/panels/BenthosLabPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 
@@ -174,6 +180,7 @@ const {
   openCreate,
   submitCreate,
   runAction,
+  reload,
 } = useWorkbench(props.moduleKey)
 </script>
 
